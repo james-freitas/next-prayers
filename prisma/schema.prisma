@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  persons PersonToPrayerTo[]
+  prayers Prayer[]
+
+  @@map("users")
+}
+
+model PersonToPrayerTo {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  avatarColor String   @default("#6366f1")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  reasonsToPray ReasonsToPray[]
+  prayers       Prayer[]
+
+  @@map("persons_to_pray")
+}
+
+model ReasonsToPray {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  personId String
+  person   PersonToPrayerTo @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  prayers Prayer[]
+
+  @@map("reasons_to_pray")
+}
+
+model Prayer {
+  id        String   @id @default(cuid())
+  notes     String?
+  prayedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  personId String
+  person   PersonToPrayerTo @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  reasonId String?
+  reason   ReasonsToPray? @relation(fields: [reasonId], references: [id], onDelete: SetNull)
+
+  @@map("prayers")
+}
